@@ -40,7 +40,7 @@ a{color:var(--acc)}ul{padding-left:18px;margin:4px 0}li{margin:3px 0}
 .lv-red{border-left-color:var(--neg)}.lv-red .lvchip,.lvchip.lv-red{background:var(--neg);color:#fff}.lv-amber{border-left-color:#d4a017}.lv-amber .lvchip,.lvchip.lv-amber{background:#f2c230;color:#3a2c00}
 .lv-green{border-left-color:var(--pos)}.lv-green .lvchip,.lvchip.lv-green{background:var(--pos);color:#fff}.lvnote{margin-top:6px;font-size:13px;color:var(--warnfg)}
 .okbar .lvchip{margin-left:8px}
-.tchip{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;white-space:nowrap}.tchip.tp{background:var(--pos);color:#fff;font-weight:700}.cap.on{border:2px solid var(--neg)}b.warn{color:var(--warnfg)}.cap.watch{border:2px solid var(--warnfg)}.tchip.tg{background:var(--chip);color:var(--pos);font-weight:600}.tchip.tb{background:var(--warnbg);color:var(--warnfg)}.tchip.tn{background:var(--chip);color:var(--mut)}.fsel label{white-space:nowrap;margin-left:8px}
+.tchip{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;white-space:nowrap}.tchip.tp{background:var(--pos);color:#fff;font-weight:700}.cap.on{border:2px solid var(--neg)}b.warn{color:var(--warnfg)}.cap.watch{border:2px solid var(--warnfg)}.tchip.tg{background:var(--chip);color:var(--pos);font-weight:600}.tchip.tb{background:var(--warnbg);color:var(--warnfg)}.tchip.tn{background:var(--chip);color:var(--mut)}.nobox{border:1px dashed var(--mut);border-radius:8px;padding:7px 10px;margin:6px 0;background:var(--chip)}.nobox.sm{font-size:13px;padding:5px 9px;margin-top:2px}tr.zrow td{text-align:left;color:var(--mut);padding:8px 6px}.fsel label{white-space:nowrap;margin-left:8px}
 h2.sess{border-top:1px solid var(--line);padding-top:12px}h2.sess.cur{color:var(--acc)}
 :root{--warnbg:#fff8e1;--warnfg:#8a6100}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--warnbg:#2e2711;--warnfg:#f2c230}}:root[data-theme=dark]{--warnbg:#2e2711;--warnfg:#f2c230}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
 .lhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,440px);gap:12px;align-items:start}.lhead-l{min-width:0}
@@ -791,6 +791,13 @@ function swingHtml() {
   const planTxt = (P, base) => (P || []).slice(1).map(x => `${dn(x.d)} ${num(x.px)} ${pct(netg(x.px, base), 1)}`).join(' · ');
   const stepTxt = n => n == null ? '' : ` <span class="mut" style="font-size:12px">−${n} ช่อง</span>`;
   const L = S.live || {};
+  // 1 Dec 2026: empty tables say why (a signal = RSI2 < 10 and an uptrend), so a day without signals does not look like a broken page
+  const openN = (S.tracker || []).filter(r => r.status === 'open').length, SR = SNAP.set_r2 || {};
+  const p1 = v => (v * 100).toFixed(v < .1 ? 1 : 0) + '%';
+  const r2Txt = v => v == null ? '' : ` · RSI2 ของ SET ${v.toFixed(1)}` + (v >= 50 ? ': ตลาดเพิ่งขึ้น ไม่ได้ย่อ' : v < 10 ? ': ตลาดย่อแรง แต่หุ้นที่ย่อไม่อยู่ในขาขึ้น' : '');
+  const noneWhy = (b, n, secs, r2v, when) => { const k = b == null || !n ? null : Math.round(b * n);
+    return (k == null ? 'ไม่มีหุ้นผ่านเกณฑ์' : k === 0 ? `${when} ไม่มีหุ้นที่ติดตามตัวไหน RSI2 ต่ำกว่า 10` :
+      `${when} มีหุ้นที่ RSI2 ต่ำกว่า 10 แค่ ${k} ตัวจาก ${n} (${p1(b)}${(secs || []).length ? ' · กลุ่ม ' + secLine(secs) : ''}) และ${k > 1 ? 'ทุกตัว' : ''}ไม่ผ่านเกณฑ์ขาขึ้น (ปิดเหนือ SMA100 และ SMA50 เหนือ SMA100)`) + r2Txt(r2v); };
   let o = `<div style="margin-bottom:4px">ราคาปิด ${dm(S.asof)}: หุ้นที่ติดตามย่อแรงพร้อมกัน <b>${p0(S.breadth)}</b> ของ ${S.n_univ || ''} ตัว${S.drop == null ? '' : ` · ปิดลงเกิน 1 ATR ${p0(S.drop)}`} → <b>${tdesc(S.tier)}</b> ${tchip(S.tier)}` +
     (L.breadth == null ? '' : ` · <span class="mut">ตอนนี้ ${p0(L.breadth)}${L.drop == null ? '' : ' · ลงเกิน 1 ATR ' + p0(L.drop)} ถ้าปิดแบบนี้เป็นระดับ ${L.tier}</span>`) + '</div>' +
     setR2Html() + '<div class="mut" style="margin-bottom:6px;font-size:12.5px">ระดับ A+ = ย่อแรงพร้อมกันตั้งแต่ 35% หรือปิดลงเกิน 1 ATR ตั้งแต่ 15% (ราว 20 วันต่อปี มั่นใจสูงสุด) · A = ตั้งแต่ 20% · B = น้อยกว่า · ' +
@@ -799,10 +806,13 @@ function swingHtml() {
     ((L.sectors || []).length ? ` · <b>ตอนนี้</b> ${secLine(L.sectors)}` : '') + '</div>';
   // 1) today's limit orders: the short list first
   const C = S.cands || [], np = C.filter(r => r.pick !== false).length;
+  if (!C.length) o += `<div class="nobox">${openN ? `<b>วันนี้ไม่มีคำสั่งตั้งซื้อใหม่</b> · ดูแลเฉพาะ ${openN} ตัวที่ถืออยู่ (ตาราง "ถืออยู่ตามแผน")` : '<b>วันนี้แผนนี้ไม่มีอะไรต้องทำ</b> · ไม่มีคำสั่งตั้งซื้อ และไม่มีหุ้นที่ถืออยู่ต้องตั้งขาย'}` +
+    `<br><span class="mut">เหตุผล: ${noneWhy(S.breadth, S.n_univ, S.sectors, SR.asof === S.asof ? SR.r2 : null, 'ราคาปิด ' + dm(S.asof))} · ระบบทำงานปกติ แผนนี้รอวันที่หุ้นในขาขึ้นย่อแรง ตารางจะกลับมาเองเมื่อมีหุ้นเข้าเกณฑ์</span></div>`;
   o += `<p style="margin:6px 0 4px"><b>ตั้งซื้อวันนี้</b> <span class="mut">สัญญาณจากราคาปิด ${dm(S.asof)} · ตั้งเช้านี้ ใช้ได้วันนี้วันเดียว · ไม่ถึงราคาไม่ต้องไล่ซื้อ · รายการหลักไม่เกิน ${maxb} ตัว กลุ่มละ 1 ตัว เรียงจากขาขึ้นยาวแรงสุด</span></p>`;
-  if (!C.length) o += '<div class="mut">วันนี้ไม่มีหุ้นเข้าเกณฑ์</div>';
-  else o += `<div class="wrap"><table><tr><th>#</th><th class="l">หุ้น (กลุ่ม)</th><th>ปิด ${dm(S.asof)}</th>
-      <th>ตั้งซื้อ<span class="th">และตั้งซื้อลึก</span></th><th>ต่ำสุดวันนี้</th><th>ล่าสุด</th><th class="l">จุดขายถ้าได้ของ<span class="th">เร็ว · ระดับ SMA5 รายวัน</span></th><th>กลุ่มย่อ<span class="th">ตัวที่ย่อ/ทั้งกลุ่ม</span></th><th>เหนือเส้น<span class="th">100 วัน</span></th><th class="l">สถานะ</th></tr>` +
+  const hdrC = `<tr><th>#</th><th class="l">หุ้น (กลุ่ม)</th><th>ปิด ${dm(S.asof)}</th>
+      <th>ตั้งซื้อ<span class="th">และตั้งซื้อลึก</span></th><th>ต่ำสุดวันนี้</th><th>ล่าสุด</th><th class="l">จุดขายถ้าได้ของ<span class="th">เร็ว · ระดับ SMA5 รายวัน</span></th><th>กลุ่มย่อ<span class="th">ตัวที่ย่อ/ทั้งกลุ่ม</span></th><th>เหนือเส้น<span class="th">100 วัน</span></th><th class="l">สถานะ</th></tr>`;
+  if (!C.length) o += `<div class="wrap"><table>${hdrC}<tr class="zrow"><td colspan="10"><b>0 ตัว</b> · ไม่มีหุ้นที่ RSI2 ต่ำกว่า 10 และอยู่ในขาขึ้นพร้อมกัน (เหตุผลอยู่ในกรอบด้านบน)</td></tr></table></div>`;
+  else o += `<div class="wrap"><table>${hdrC}` +
     C.map(r => { const main = r.pick !== false;
       const why = main ? '' : r.why === 'held' ? 'ถืออยู่แล้ว ไม่ตั้งเพิ่ม' : r.why === 'sector' ? `สำรอง: กลุ่มเดียวกับ ${esc(r.with_ || '')}` : `สำรอง: เกิน ${maxb} ตัว`;
       const stt = r.hit ? `<b class="pos">ลงต่ำกว่าราคาตั้งซื้อ${r.hit2 ? 'ลึก' : ''}แล้ว</b>` : r.touch ? '<b class="warn">แตะราคาตั้งซื้อพอดี: ได้ของหรือไม่ขึ้นกับคิว (ระบบยังไม่นับ)</b>' : r.last == null || r.bid == null ? '' : `<span class="mut">ยังไม่ถึง (ห่าง ${((r.last / r.bid - 1) * 100).toFixed(1)}%)</span>`;
@@ -816,8 +826,9 @@ function swingHtml() {
   // 2) ideas still held
   const T = (S.tracker || []).filter(r => r.status === 'open'), D = (S.tracker || []).filter(r => r.status === 'closed');
   o += `<p style="margin:10px 0 4px"><b>ถืออยู่ตามแผน</b> <span class="mut">ขายเมื่อราคาถึงระดับ SMA5 ของวัน (ตั้ง limit ที่ราคา "วันนี้" หรือรอให้ปิดถึงระดับแล้วขายที่ราคาปิด) หรือครบ ${hold} วัน · ทางเลือกที่เร็วกว่า: ตั้งขายเร็วที่ราคาปิดก่อนวันย่อ · หุ้นที่ได้ของวันนี้จะเข้าตารางนี้เช้าวันทำการถัดไป</span></p>`;
-  if (!T.length) o += '<div class="mut">ไม่มีรายการที่ถืออยู่</div>';
-  else o += `<div class="wrap"><table><tr><th class="l">หุ้น (กลุ่ม)</th><th class="l">สัญญาณ</th><th>ราคาเข้า</th><th>วันที่</th><th>ล่าสุด<span class="th">วันนี้</span></th><th>ผลถึงตอนนี้</th><th class="l">ตั้งขายเร็ว<span class="th">ราคาปิดก่อนวันย่อ</span></th><th class="l">ราคาตั้งขายรายวัน<span class="th">ระดับ SMA5 · ถัดไป = ถ้าราคาทรงตัว</span></th></tr>` +
+  const hdrT = `<tr><th class="l">หุ้น (กลุ่ม)</th><th class="l">สัญญาณ</th><th>ราคาเข้า</th><th>วันที่</th><th>ล่าสุด<span class="th">วันนี้</span></th><th>ผลถึงตอนนี้</th><th class="l">ตั้งขายเร็ว<span class="th">ราคาปิดก่อนวันย่อ</span></th><th class="l">ราคาตั้งขายรายวัน<span class="th">ระดับ SMA5 · ถัดไป = ถ้าราคาทรงตัว</span></th></tr>`;
+  if (!T.length) o += `<div class="wrap"><table>${hdrT}<tr class="zrow"><td colspan="8"><b>0 ตัว</b> · ${D.length ? `รายการก่อนหน้าปิดครบแล้ว (${D.length} รายการใน 5 วันทำการล่าสุด ผลอยู่บรรทัดถัดไป)` : 'ยังไม่มีรายการที่ได้ของ'}</td></tr></table></div>`;
+  else o += `<div class="wrap"><table>${hdrT}` +
     T.map(r => { const px = r.last != null ? r.last : r.last_close, ret = px == null || !r.entry ? null : px * (1 - cost) / (r.entry * (1 + cost)) - 1;
       const lvl = r.sell_plan && r.sell_plan[0] ? r.sell_plan[0].px : minClose(r.trig), hiT = r.high != null ? r.high : r.last;
       const nextP = planTxt(r.sell_plan, r.entry);
@@ -836,7 +847,7 @@ function swingHtml() {
   // 14 Nov 2026: a watch list, not an order for today; a stock already held (or reached today) only repeats its signal
   const heldNow = new Set(T.map(r => r.symbol).concat(C.filter(r => r.hit).map(r => r.symbol)));
   if (L.prov) o += `<p style="margin:10px 0 4px"><b>สัญญาณใหม่ถ้าปิดที่ราคาตอนนี้</b> <span class="mut">รายชื่อเฝ้าดู ยังไม่ใช่สัญญาณซื้อของวันนี้ · ${L.n_prov || 0} ตัว · คิดจากราคาล่าสุดแทนราคาปิด จึงเปลี่ยนได้จนตลาดปิด (หลัง 16:00 ตรงกับราคาปิดราว 9 ใน 10) · ตัวที่ราคาปิดยังเข้าเกณฑ์ จะขึ้นในตาราง "ตั้งซื้อวันนี้" เช้าวันทำการถัดไป พร้อมราคาตั้งซื้อ</span></p>` +
-    (L.prov.length ? '<div>' + L.prov.map(r => `${nm(r)} <span class="mut" style="font-size:12px">RSI2 ${num(r.rsi2, 1)}${r.sec_n ? ' · กลุ่มย่อ ' + r.sec_low + '/' + r.sec_n : ''}${heldNow.has(r.symbol) ? ' · ถืออยู่แล้ว: สัญญาณซ้ำ ไม่ตั้งเพิ่ม' : ''}</span> ${pct(r.chg, 1)}`).join(' · ') + '</div>' : '<div class="mut">ยังไม่มี</div>');
+    (L.prov.length ? '<div>' + L.prov.map(r => `${nm(r)} <span class="mut" style="font-size:12px">RSI2 ${num(r.rsi2, 1)}${r.sec_n ? ' · กลุ่มย่อ ' + r.sec_low + '/' + r.sec_n : ''}${heldNow.has(r.symbol) ? ' · ถืออยู่แล้ว: สัญญาณซ้ำ ไม่ตั้งเพิ่ม' : ''}</span> ${pct(r.chg, 1)}`).join(' · ') + '</div>' : `<div class="nobox sm"><b>0 ตัวตอนนี้</b> · ${noneWhy(L.breadth, L.n, L.sectors, SR.r2_live, 'ราคาล่าสุด')}</div>`);
   // 13 Nov 2026: practical "how to use" note (execution facts: _work/review_20261112/sector_test, g6-g8); the test figures are folded below
   const HB = (t, a) => `<div><b>${t}</b><ul style="margin:3px 0 0;padding-left:18px">${a.map(x => '<li>' + x + '</li>').join('')}</ul></div>`;
   return o + `<div style="margin-top:12px;border-top:1px solid var(--line, #ddd);padding-top:8px"><b>วิธีใช้ตาราง</b> <span class="mut">กติกาของแผนทดลองนี้ ตัวเลขมาจากผลทดสอบย้อนหลัง หักค่าซื้อขายแล้ว</span>
