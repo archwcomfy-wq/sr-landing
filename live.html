@@ -755,6 +755,16 @@ function capHtml() {
   let o = setR2Html() + `<div>หุ้นที่ติดตามที่ราคาตอนนี้ต่ำกว่าราคาปิดเมื่อวานเกิน 1 ATR: <b>${p0(C.frac)}</b> <span class="mut">(${C.n_down}/${C.n} ตัว · เวลา ${esc(String(C.hm || '').slice(0, 5))})</span> → ${lv}` +
     (C.day2 ? ` <span class="tchip tb">วันที่ 2 ต่อเนื่อง (เมื่อวาน ${p0(C.prev_drop)})</span>` : '') + '</div>';
   if (!C.active) o += `<div class="mut">ยังไม่ถึงช่วงเฝ้าดู (15:45 ถึงก่อนปิดตลาด) ตัวเลขด้านบนเป็นค่าระหว่างวัน ยังเปลี่ยนได้มาก</div>`;
+  // 2 Dec 2026: the names behind the count (watch list only), largest drop first
+  if (C.downs) {
+    const DN = C.downs, hot = DN.filter(r => r.rsi2 != null && r.rsi2 < 10).length;
+    o += `<p style="margin:8px 0 4px"><b>รายชื่อที่ลงเกิน 1 ATR</b> <span class="mut">${DN.length} ตัว · เรียงจากลงมากสุด · ไว้เฝ้าดู ไม่ใช่สัญญาณซื้อ · RSI2 สีเขียว = ต่ำกว่า 10 (${hot} ตัว) · RSI2 และขาขึ้นคิดจากราคาตอนนี้แทนราคาปิด</span></p>`;
+    o += !DN.length ? '<div class="nobox sm">0 ตัวตอนนี้ · ยังไม่มีหุ้นที่ติดตามตัวไหนลงเกิน 1 ATR จากราคาปิดเมื่อวาน</div>' :
+      `<div class="wrap" style="max-height:330px;overflow-y:auto"><table><tr><th class="l">หุ้น (กลุ่ม)</th><th>ราคาตอนนี้</th><th>วันนี้</th><th>ลง<span class="th">เท่าของ ATR</span></th><th>RSI2</th><th class="l">ขาขึ้น<span class="th">SMA100 · SMA50</span></th></tr>` +
+      DN.map(r => `<tr${r.tradable ? '' : ' style="opacity:.6"'}><td class="l" style="white-space:nowrap"><a href="#" onclick="goDaily('${esc(r.symbol)}');return false" title="ดูกราฟรายวัน"><b>${esc(r.symbol)}</b></a> <span class="mut" style="font-size:12px">(${esc(r.code || '')})</span>${r.tradable ? '' : ' <span class="mut" style="font-size:12px">ไม่นับเป็นตัวเลือก</span>'}</td>
+        <td>${num(r.last)}</td><td>${pct(r.chg, 1)}</td><td>${num(r.down, 2)}</td><td>${r.rsi2 == null ? '–' : r.rsi2 < 10 ? `<b class="pos">${num(r.rsi2, 1)}</b>` : num(r.rsi2, 1)}</td>
+        <td class="l">${r.trend ? '<span class="pos">ขาขึ้น</span>' : '<span class="mut">ไม่ใช่</span>'}</td></tr>`).join('') + '</table></div>';
+  }
   if (C.level) {
     o += `<p style="margin:8px 0 4px"><b>หุ้นที่เข้าเงื่อนไข</b> <span class="mut">RSI2 ชั่วคราว &lt; 10 และราคาตอนนี้ต่ำกว่าราคาปิดเมื่อวานเกิน 1 ATR · ${C.n_cands} ตัว · เรียง: อยู่ในขาขึ้นก่อน แล้วตามระยะที่ลง</span></p>`;
     o += !C.cands.length ? '<div class="mut">ยังไม่มี</div>' : `<div class="wrap"><table><tr><th class="l">หุ้น (กลุ่ม)</th><th>ราคาตอนนี้<span class="th">ใช้ตั้งซื้อ ATC</span></th><th>วันนี้</th><th>ลง<span class="th">เท่าของ ATR</span></th><th>RSI2</th><th class="l">ขาขึ้น<span class="th">SMA100 · SMA50</span></th><th>ระดับขายพรุ่งนี้<span class="th">ปิดเหนือ = ขายที่ราคาปิด</span></th></tr>` +
@@ -946,4 +956,4 @@ document.querySelectorAll('[data-iv]').forEach(b => b.addEventListener('click', 
 setIv(INTERVAL);
 loadSnap(); loadBars(); loadGlobal();
 setInterval(loadSnap, REFRESH); setInterval(loadBars, 15000); setInterval(loadGlobal, 60000);
-</script></body></html>
+</script></body></html>
